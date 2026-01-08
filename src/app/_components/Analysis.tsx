@@ -11,47 +11,70 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@radix-ui/react-label";
+import { Label } from "@/components/ui/label";
 import { Sparkles, FileText, RotateCcw } from "lucide-react";
+import axios from "axios";
 
 export default function Analysis() {
   const [image, setImage] = useState<string | null>(null);
-  const [summary, setSummary] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [summary, setSummary] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Зураг сонгох
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const currentFile = e.target.files?.[0];
+    if (!currentFile) return;
+
+    setFile(currentFile);
+    if (image) URL.revokeObjectURL(image);
+    setImage(URL.createObjectURL(currentFile));
+    setSummary("");
+    setError(null);
+  };
+
+  const handleGenerate = async () => {
     if (!file) return;
 
-    // Хуучин URL-г устгах (memory leak-с сэргийлэх)
-    if (image) {
-      URL.revokeObjectURL(image);
-    }
-
-    setImage(URL.createObjectURL(file));
+    setLoading(true);
+    setError(null);
     setSummary("");
+
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("userId", "123");
+
+    try {
+      const response = await axios.post(
+        "https://ai-image-back-rfqe.onrender.com/analyze",
+        formData,
+        { timeout: 60000 } // 60 секунд timeout
+      );
+
+      setSummary(response.data.description || "No description generated.");
+    } catch (err: any) {
+      console.error("Axios error:", err);
+      if (err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else {
+        setError("Сервертэй холбогдох боломжгүй. Серверээ шалгаарай.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Summary generate хийх (mock)
-  const handleGenerate = () => {
-    if (!image) return;
-
-    setSummary(
-      "Detected ingredients: tomato, lettuce, cheese, bread, olive oil."
-    );
-  };
-
-  // Reset товч (зураг болон summary-г устгах)
   const handleReset = () => {
     if (image) URL.revokeObjectURL(image);
     setImage(null);
+    setFile(null);
     setSummary("");
+    setError(null);
   };
 
   return (
     <TabsContent value="Image analysis" className="w-full">
       <div className="max-w-3xl space-y-8">
-        {/* TOP CARD */}
         <Card>
           <CardHeader className="space-y-4">
             <div className="flex items-center justify-between">
@@ -59,8 +82,6 @@ export default function Analysis() {
                 <Sparkles className="h-5 w-5" />
                 Image analysis
               </CardTitle>
-
-              {/* Reset button */}
               <button
                 onClick={handleReset}
                 className="rounded-lg border p-2 text-muted-foreground hover:bg-muted"
@@ -68,7 +89,6 @@ export default function Analysis() {
                 <RotateCcw className="h-4 w-4" />
               </button>
             </div>
-
             <CardDescription>
               Upload a food photo, and AI will detect the ingredients.
             </CardDescription>
@@ -76,9 +96,7 @@ export default function Analysis() {
 
           <CardContent className="space-y-4">
             <div className="grid gap-2">
-              <Label htmlFor="picture" className="sr-only">
-                Upload image
-              </Label>
+              <Label htmlFor="picture">Upload image</Label>
               <Input
                 id="picture"
                 type="file"
@@ -87,39 +105,38 @@ export default function Analysis() {
               />
             </div>
 
-            {/* Image preview */}
             {image && (
               <img
                 src={image}
                 alt="Preview"
-                className="max-w-sm rounded-lg border"
+                className="max-w-sm rounded-lg border object-contain"
               />
             )}
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-4">
               <Button
                 onClick={handleGenerate}
-                disabled={!image}
+                disabled={!file || loading}
                 className="px-6"
               >
-                Generate
+                {loading ? "Processing..." : "Generate"}
               </Button>
             </div>
+
+            {error && <p className="text-red-600 text-sm">{error}</p>}
           </CardContent>
         </Card>
 
-        {/* SUMMARY CARD */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <FileText className="h-5 w-5" />
-              Here is the summary
+              Ingredients Summary
             </CardTitle>
             <CardDescription>
-              First, enter your image to recognize ingredients.
+              Detected ingredients and description
             </CardDescription>
           </CardHeader>
-
           <CardContent>
             {summary ? (
               <p className="text-sm">{summary}</p>
