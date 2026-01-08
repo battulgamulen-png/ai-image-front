@@ -1,6 +1,6 @@
 "use client";
-
-import { useState, ChangeEvent } from "react";
+import { useState } from "react";
+import type { ChangeEvent } from "react";
 import { TabsContent } from "@radix-ui/react-tabs";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,12 +52,16 @@ export default function Analysis() {
       );
 
       setSummary(response.data.description || "No description generated.");
-    } catch (err: any) {
-      console.error("Axios error:", err);
-      if (err.response?.data?.error) {
-        setError(err.response.data.error);
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        console.error("Axios error:", err);
+
+        setError(
+          err.response?.data?.error ||
+            "Сервертэй холбогдох боломжгүй. Серверээ шалгаарай."
+        );
       } else {
-        setError("Сервертэй холбогдох боломжгүй. Серверээ шалгаарай.");
+        setError("Тодорхойгүй алдаа гарлаа.");
       }
     } finally {
       setLoading(false);

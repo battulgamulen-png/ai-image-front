@@ -2,8 +2,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Analysis from "./_components/Analysis";
 import Recognition from "./_components/Recognition";
 import Creator from "./_components/Creator";
-import Chat from "./_components/Chat";
-
 function Page() {
   return (
     <div className="flex w-full flex-col gap-6">
